@@ -24,6 +24,7 @@ from music_assistant.controllers.statistics import StatisticsController
 from music_assistant.controllers.tasks import TasksController
 from music_assistant.controllers.translations import TranslationController
 from music_assistant.helpers.compare import set_keep_remasters_apart
+from music_assistant.helpers.provider_access import set_hide_explicit_albums
 from music_assistant.mass import MusicAssistant
 from music_assistant.testing import full_mass_context
 from tests.common import utf8_safe
@@ -88,13 +89,14 @@ def isolate_models_global_cache() -> Generator[None]:
 @pytest.fixture(autouse=True)
 def isolate_matching_options() -> Generator[None]:
     """
-    Reset the library matching options between tests.
+    Reset the library matching and explicit album options between tests.
 
-    The music controller hands its matching options to the compare helpers as module-level
-    state, which a test that turns one on would otherwise leave on for later tests.
+    The music controller hands these options to the helpers as module-level state, which a
+    test that changes one would otherwise leave changed for later tests.
     """
     yield
     set_keep_remasters_apart(False)
+    set_hide_explicit_albums(True)
 
 
 @pytest.fixture

@@ -37,12 +37,16 @@ from music_assistant_models.media_items import (
 
 from music_assistant.constants import DB_TABLE_MEDIA_PROGRESS
 from music_assistant.controllers.music import MusicController
+from music_assistant.controllers.music.constants import CONF_HIDE_EXPLICIT_ALBUMS
 from music_assistant.controllers.music.listing import apply_listing
 from music_assistant.controllers.music.listing_cache import Listing, cached_listing
 from music_assistant.controllers.music.recommendations.controller import (
     RecommendationsController,
 )
-from music_assistant.helpers.provider_access import without_disallowed_explicit
+from music_assistant.helpers.provider_access import (
+    ensure_explicit_allowed,
+    without_disallowed_explicit,
+)
 from music_assistant.mass import MusicAssistant
 from music_assistant.models.music_provider import MusicProvider
 from music_assistant.providers.builtin import BuiltinProvider
@@ -170,6 +174,67 @@ async def test_library_albums(mass: MusicAssistant) -> None:
         items = await mass.music.albums.library_items()
 
     assert [album.name for album in items] == ["clean album"]
+
+
+@pytest.fixture(name="tracks_only")
+async def tracks_only_fixture(mass: MusicAssistant) -> None:
+    """
+    Keep a restricted member from explicit tracks only, not from whole explicit albums.
+
+    :param mass: The server whose music setting is saved.
+    """
+    await mass.config.save_core_config("music", {CONF_HIDE_EXPLICIT_ALBUMS: False})
+
+
+@pytest.mark.usefixtures("tracks_only")
+async def test_an_explicit_album_stays_with_only_its_explicit_tracks_left_out(
+    mass: MusicAssistant,
+) -> None:
+    """With whole albums not hidden, an album marked explicit lists and plays its clean tracks."""
+    artist = await _artist(mass)
+    album = _album("mostly clean album", True)
+    album.artists = UniqueList([artist])
+    library_album = await mass.music.albums.add_item_to_library(album)
+    for number, track in enumerate(_tracks(), start=1):
+        track.artists = UniqueList([artist])
+        track.album = library_album
+        track.disc_number = 1
+        track.track_number = number
+        await mass.music.tracks.add_item_to_library(track)
+
+    with _as(KID):
+        albums = await mass.music.albums.library_items()
+        tracks = await mass.music.albums.tracks(
+            library_album.item_id, "library", in_library_only=True
+        )
+        library_tracks = await mass.music.tracks.library_items()
+        await ensure_explicit_allowed(mass, library_album, KID)
+
+    assert [item.name for item in albums] == ["mostly clean album"]
+    assert sorted(track.name for track in tracks) == ALLOWED
+    assert sorted(track.name for track in library_tracks) == ALLOWED
+
+
+@pytest.mark.parametrize(
+    ("saved_values", "listed"),
+    [([False], ["clean album", "explicit album"]), ([False, True], ["clean album"])],
+    ids=["turned_off", "turned_on_again"],
+)
+async def test_the_saved_album_setting_applies_right_away(
+    mass: MusicAssistant, saved_values: list[bool], listed: list[str]
+) -> None:
+    """Saving the music setting changes whether whole explicit albums are hidden at once."""
+    artist = await _artist(mass)
+    for album in (_album("clean album", False), _album("explicit album", True)):
+        album.artists = UniqueList([artist])
+        await mass.music.albums.add_item_to_library(album)
+    for value in saved_values:
+        await mass.config.save_core_config("music", {CONF_HIDE_EXPLICIT_ALBUMS: value})
+
+    with _as(KID):
+        items = await mass.music.albums.library_items()
+
+    assert sorted(album.name for album in items) == listed
 
 
 async def test_an_explicit_audiobook_is_not_found_by_its_author(mass: MusicAssistant) -> None:

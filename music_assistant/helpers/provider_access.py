@@ -62,6 +62,9 @@ _PODCAST_LOOKUP_CONCURRENCY: Final = 4
 EXPLICIT_FLAGGED_MEDIA_TYPES = frozenset(
     {MediaType.TRACK, MediaType.ALBUM, MediaType.PODCAST, MediaType.AUDIOBOOK}
 )
+# music services mark an album explicit when any of its tracks is; when this is off such an
+# album stays, and only its explicit tracks are left out
+_hide_explicit_albums = True
 
 
 class PlaybackSources(NamedTuple):
@@ -465,6 +468,19 @@ class _MusicSource(NamedTuple):
     access: ProviderAccess | None
 
 
+def set_hide_explicit_albums(enabled: bool) -> None:
+    """Set whether a restricted member is kept from a whole album marked explicit."""
+    global _hide_explicit_albums  # noqa: PLW0603
+    _hide_explicit_albums = enabled
+
+
+def explicit_flagged_media_types() -> frozenset[MediaType]:
+    """Return the media types a restricted member is kept from by their own explicit flag."""
+    if _hide_explicit_albums:
+        return EXPLICIT_FLAGGED_MEDIA_TYPES
+    return EXPLICIT_FLAGGED_MEDIA_TYPES - {MediaType.ALBUM}
+
+
 def restricts_explicit(user: User | None) -> bool:
     """
     Return whether the given user is kept from explicit content.
@@ -486,7 +502,7 @@ def explicit_allowed_by_flag(item: object, user: User | None) -> bool:
     """
     if not restricts_explicit(user) or isinstance(item, ItemMapping):
         return True
-    if getattr(item, "media_type", None) in EXPLICIT_FLAGGED_MEDIA_TYPES:
+    if getattr(item, "media_type", None) in explicit_flagged_media_types():
         return not _flagged_explicit(item)
     if isinstance(item, PodcastEpisode):
         if _flagged_explicit(item):
@@ -517,7 +533,7 @@ async def explicit_allowed(
     if not restricts_explicit(user):
         return True
     if isinstance(item, ItemMapping):
-        if item.provider != "library" or item.media_type not in EXPLICIT_FLAGGED_MEDIA_TYPES:
+        if item.provider != "library" or item.media_type not in explicit_flagged_media_types():
             # a reference without metadata that is not a library item can not be judged
             return True
         try:
@@ -722,7 +738,7 @@ def _is_library_reference(item: object) -> bool:
     return (
         isinstance(item, ItemMapping)
         and item.provider == "library"
-        and item.media_type in EXPLICIT_FLAGGED_MEDIA_TYPES
+        and item.media_type in explicit_flagged_media_types()
     )
 
 

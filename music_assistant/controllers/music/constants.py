@@ -23,6 +23,7 @@ CONF_SYNC_INTERVAL = "sync_interval"
 CONF_DELETED_PROVIDERS = "deleted_providers"
 CONF_KEEP_REMASTERS_APART: Final[str] = "keep_remasters_apart"
 CONF_USE_GENRE_TAGS_AS_IS: Final[str] = "use_genre_tags_as_is"
+CONF_HIDE_EXPLICIT_ALBUMS: Final[str] = "hide_explicit_albums"
 # whether the genre library is still due to be rebuilt
 CONF_GENRE_REBUILD_DUE: Final[str] = "genre_rebuild_due"
 # setup_data key: the account a provider instance is bound to

@@ -86,6 +86,7 @@ from music_assistant.controllers.music.constants import (
     CONF_BOUND_ACCOUNT_ID,
     CONF_DELETED_PROVIDERS,
     CONF_GENRE_REBUILD_DUE,
+    CONF_HIDE_EXPLICIT_ALBUMS,
     CONF_KEEP_REMASTERS_APART,
     CONF_RESET_DB,
     CONF_TRACK_RECONCILIATION_CURSOR,
@@ -180,6 +181,7 @@ from music_assistant.helpers.provider_access import (
     hidden_music_sources,
     own_music_sources,
     playback_instance_for,
+    set_hide_explicit_albums,
     source_owner,
     visible_items,
     visible_music_sources,
@@ -484,6 +486,12 @@ class MusicController(MusicDatabaseSetupMixin, CoreController):
                 advanced=True,
             ),
             ConfigEntry(
+                key=CONF_HIDE_EXPLICIT_ALBUMS,
+                type=ConfigEntryType.BOOLEAN,
+                default_value=True,
+                immediate_apply=True,
+            ),
+            ConfigEntry(
                 key=CONF_RESET_DB,
                 type=ConfigEntryType.ACTION,
                 category="generic",
@@ -539,6 +547,7 @@ class MusicController(MusicDatabaseSetupMixin, CoreController):
         """Async initialize of module."""
         self.config = config
         set_keep_remasters_apart(bool(config.get_value(CONF_KEEP_REMASTERS_APART)))
+        set_hide_explicit_albums(bool(config.get_value(CONF_HIDE_EXPLICIT_ALBUMS)))
         self.use_genre_tags_as_is = bool(config.get_value(CONF_USE_GENRE_TAGS_AS_IS))
         # setup library database
         await self._setup_database()
@@ -568,6 +577,7 @@ class MusicController(MusicDatabaseSetupMixin, CoreController):
         """Handle logic when the config is updated."""
         await super().update_config(config, changed_keys)
         set_keep_remasters_apart(bool(config.get_value(CONF_KEEP_REMASTERS_APART)))
+        set_hide_explicit_albums(bool(config.get_value(CONF_HIDE_EXPLICIT_ALBUMS)))
         self.use_genre_tags_as_is = bool(config.get_value(CONF_USE_GENRE_TAGS_AS_IS))
         if f"values/{CONF_USE_GENRE_TAGS_AS_IS}" in changed_keys:
             await self.genres.rebuild_genre_library()

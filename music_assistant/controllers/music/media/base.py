@@ -129,8 +129,8 @@ from music_assistant.helpers.external_ids import (
 from music_assistant.helpers.images import replace_provider_images
 from music_assistant.helpers.json import json_loads, serialize_to_json
 from music_assistant.helpers.provider_access import (
-    EXPLICIT_FLAGGED_MEDIA_TYPES,
     exact_provider,
+    explicit_flagged_media_types,
     has_visible_source,
     hidden_music_sources,
     restricts_explicit,
@@ -3201,7 +3201,7 @@ class MediaControllerBase[ItemCls: "MediaItemType"](metaclass=ABCMeta):
     @final
     def _explicit_filter_clause(self) -> str | None:
         """Return the SQL condition that keeps a restricted caller from explicit items."""
-        if self.media_type not in EXPLICIT_FLAGGED_MEDIA_TYPES or not restricts_explicit(
+        if self.media_type not in explicit_flagged_media_types() or not restricts_explicit(
             get_current_user()
         ):
             return None

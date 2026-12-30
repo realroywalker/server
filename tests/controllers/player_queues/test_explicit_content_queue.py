@@ -45,7 +45,7 @@ from music_assistant.controllers.player_queues.helpers import external_track_pla
 from music_assistant.controllers.player_queues.managed_pool import ManagedPool
 from music_assistant.controllers.player_queues.media_resolver import MediaResolver, ResolvedItem
 from music_assistant.controllers.player_queues.state import PlayerQueueData
-from music_assistant.helpers.provider_access import PlaybackSources
+from music_assistant.helpers.provider_access import PlaybackSources, set_hide_explicit_albums
 from tests.common import bare_queue_controller, set_music_source_access
 
 LOADER = "music_assistant.controllers.player_queues.queue_loader"
@@ -94,14 +94,15 @@ async def _turns_of_another_task() -> AsyncGenerator[list[int]]:
             await task
 
 
-def _album() -> Album:
-    """Build an album without an explicit flag, which may still hold explicit tracks."""
+def _album(item_id: str = "album", explicit: bool | None = None) -> Album:
+    """Build an album, by default without an explicit flag; it may still hold explicit tracks."""
     return Album(
-        item_id="album",
+        item_id=item_id,
         provider=INSTANCE,
         name="Album",
+        metadata=MediaItemMetadata(explicit=explicit),
         provider_mappings={
-            ProviderMapping(item_id="album", provider_domain="deezer", provider_instance=INSTANCE)
+            ProviderMapping(item_id=item_id, provider_domain="deezer", provider_instance=INSTANCE)
         },
     )
 
@@ -119,7 +120,9 @@ def _explicit() -> Track:
 def _stored(uri: str) -> Track | Album:
     """Return the item the music source holds for a uri, with its own explicit flag."""
     item_id = uri.rsplit("/", 1)[-1]
-    return _album() if item_id == "album" else _track(item_id, item_id == "explicit")
+    if item_id.endswith("album"):
+        return _album(item_id, explicit=item_id == "explicit_album")
+    return _track(item_id, item_id == "explicit")
 
 
 def _controller(user: User) -> Any:
@@ -241,6 +244,26 @@ async def test_playing_a_container_enqueues_the_allowed_tracks(
     await _play(ctrl, user, _album())
 
     assert _queued_item_ids(ctrl) == expected
+
+
+async def test_an_album_marked_explicit_is_refused_while_whole_albums_are_hidden() -> None:
+    """By default a restricted member can not play an album its music source marks explicit."""
+    ctrl = _controller(KID)
+
+    with pytest.raises(MediaNotFoundError):
+        await _play(ctrl, KID, _album("explicit_album", explicit=True))
+
+    assert _queued_item_ids(ctrl) == []
+
+
+async def test_an_album_marked_explicit_plays_its_clean_tracks_when_albums_are_not_hidden() -> None:
+    """With whole albums not hidden, an album marked explicit plays only its clean tracks."""
+    set_hide_explicit_albums(False)
+    ctrl = _controller(KID)
+
+    await _play(ctrl, KID, _album("explicit_album", explicit=True))
+
+    assert _queued_item_ids(ctrl) == ["clean"]
 
 
 async def _iterate(tracks: list[Track]) -> AsyncGenerator[Track]:

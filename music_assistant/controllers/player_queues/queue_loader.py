@@ -94,9 +94,9 @@ from music_assistant.controllers.webserver.helpers.auth_middleware import (
 )
 from music_assistant.helpers.audio import get_probed_duration, store_probed_duration
 from music_assistant.helpers.provider_access import (
-    EXPLICIT_FLAGGED_MEDIA_TYPES,
     ensure_explicit_allowed,
     explicit_allowed,
+    explicit_flagged_media_types,
     playback_sources,
     playback_sources_for,
     playback_user_or_stand_in,
@@ -1450,7 +1450,8 @@ class QueueLoaderMixin(_PlayerQueuesBase):
         if (
             media_item is entry
             and restricts_explicit(user)
-            and media_item.media_type in {*EXPLICIT_FLAGGED_MEDIA_TYPES, MediaType.PODCAST_EPISODE}
+            and media_item.media_type
+            in {*explicit_flagged_media_types(), MediaType.PODCAST_EPISODE}
         ):
             # an item object the caller sent is not reloaded above, so its explicit flag is
             # only the caller's word: the stored item is checked instead

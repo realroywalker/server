@@ -953,6 +953,8 @@
   "core.music.background_task.sync_provider_radios": "Sync Radios for {0}",
   "core.music.background_task.sync_provider_tracks": "Sync Tracks for {0}",
   "core.music.config_actions.reset_db.result": "The database has been reset.",
+  "core.music.config_entries.hide_explicit_albums.description": "For users who may not get explicit content. Music services mark an album explicit when any one of its tracks is. When enabled, such an album is hidden and can not be played. When disabled, the album stays and plays, and only its explicit tracks are left out.",
+  "core.music.config_entries.hide_explicit_albums.label": "Hide whole albums marked explicit",
   "core.music.config_entries.keep_remasters_apart.description": "When enabled, a track or album named as a remaster (for example \"Remastered 2009\" in its title) is kept as a separate item in your library instead of being merged with the original, or with a remaster from another year. Tracks and albums that were already merged stay merged.",
   "core.music.config_entries.keep_remasters_apart.label": "Keep remastered versions apart",
   "core.music.config_entries.reset_db.description": "This will issue a full reset of the library database and trigger a full sync. Only use this option as a last resort if you are seeing issues with the library database.",
